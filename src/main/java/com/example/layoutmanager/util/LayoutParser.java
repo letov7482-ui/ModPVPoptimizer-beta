@@ -11,40 +11,86 @@ import java.util.*;
 
 public class LayoutParser {
 
-    private static final Map<String, String[]> LAUNCHER_PATHS = new LinkedHashMap<>();
-    static {
-        LAUNCHER_PATHS.put("FCL", new String[]{
-            "/storage/emulated/0/Android/data/io.github.fold.launcher/files/controlmap",
-            "/sdcard/Android/data/io.github.fold.launcher/files/controlmap"
-        });
-        LAUNCHER_PATHS.put("Pojav", new String[]{
-            "/storage/emulated/0/Android/data/net.kdt.pojavlaunch/files/controlmap",
-            "/sdcard/Android/data/net.kdt.pojavlaunch/files/controlmap"
-        });
-        LAUNCHER_PATHS.put("Zalith", new String[]{
-            "/storage/emulated/0/Android/data/com.zalith.launcher/files/controlmap",
-            "/sdcard/Android/data/com.zalith.launcher/files/controlmap"
-        });
+    // Базовые корневые пути для поиска (без подпапок controlmap)
+    private static final String[] LAUNCHER_ROOTS = {
+        "/storage/emulated/0/Android/data/io.github.fold.launcher/files",
+        "/sdcard/Android/data/io.github.fold.launcher/files",
+        "/storage/emulated/0/Android/data/net.kdt.pojavlaunch/files",
+        "/sdcard/Android/data/net.kdt.pojavlaunch/files",
+        "/storage/emulated/0/Android/data/com.movtery.zalithlauncher/files",
+        "/sdcard/Android/data/com.movtery.zalithlauncher/files"
+    };
+
+    // Дополнительно можно попытаться прочитать переменную окружения POJAV_LAUNCHER_DIR
+    private static String getEnvLauncherDir() {
+        String dir = System.getenv("POJAV_LAUNCHER_DIR");
+        if (dir != null) return dir;
+        // Иногда Zalith/Pojav устанавливают другие переменные
+        dir = System.getenv("ZALITH_LAUNCHER_DIR");
+        return dir;
+    }
+
+    /**
+     * Рекурсивно ищет папку с именем "controlmap" внутри указанной директории (максимум 3 уровня).
+     */
+    private static File findControlMapDir(File baseDir, int maxDepth) {
+        if (baseDir == null || !baseDir.isDirectory()) return null;
+        if (baseDir.getName().equals("controlmap") && baseDir.isDirectory()) {
+            return baseDir;
+        }
+        if (maxDepth <= 0) return null;
+        File[] children = baseDir.listFiles(File::isDirectory);
+        if (children == null) return null;
+        for (File child : children) {
+            File found = findControlMapDir(child, maxDepth - 1);
+            if (found != null) return found;
+        }
+        return null;
     }
 
     public static Map<String, File> findAllLauncherFolders() {
         Map<String, File> found = new LinkedHashMap<>();
-        for (var entry : LAUNCHER_PATHS.entrySet()) {
-            for (String path : entry.getValue()) {
-                File dir = new File(path);
-                if (dir.exists() && dir.isDirectory()) {
-                    found.put(entry.getKey(), dir);
-                    LayoutManagerMod.LOGGER.info("Найдены раскладки {}: {}", entry.getKey(), dir);
-                    break;
+        
+        LayoutManagerMod.LOGGER.info("[LayoutParser] Начинаем поиск папок раскладок...");
+
+        // Проверяем все известные корневые пути
+        for (String rootPath : LAUNCHER_ROOTS) {
+            File root = new File(rootPath);
+            if (!root.exists()) {
+                LayoutManagerMod.LOGGER.info("[LayoutParser] Путь не существует: {}", rootPath);
+                continue;
+            }
+            // Ищем controlmap в глубине до 3 уровней
+            File controlMap = findControlMapDir(root, 3);
+            if (controlMap != null) {
+                // Определяем "имя лаунчера" по корневой папке
+                String launcherName = rootPath.contains("fold.launcher") ? "FCL" :
+                        rootPath.contains("pojavlaunch") ? "Pojav" :
+                        rootPath.contains("zalithlauncher") ? "Zalith" : "Unknown";
+                if (!found.containsKey(launcherName)) {
+                    found.put(launcherName, controlMap);
+                    LayoutManagerMod.LOGGER.info("[LayoutParser] Найдена папка controlmap для {}: {}", launcherName, controlMap.getAbsolutePath());
+                }
+            } else {
+                LayoutManagerMod.LOGGER.info("[LayoutParser] В {} папка controlmap не найдена", rootPath);
+            }
+        }
+
+        // Проверяем переменные окружения
+        String envDir = getEnvLauncherDir();
+        if (envDir != null) {
+            File envBase = new File(envDir);
+            File controlMap = new File(envBase, "controlmap");
+            if (controlMap.exists() && controlMap.isDirectory()) {
+                if (!found.containsKey("Pojav (env)")) {
+                    found.put("Pojav (env)", controlMap);
+                    LayoutManagerMod.LOGGER.info("[LayoutParser] Найдена папка controlmap через переменную окружения: {}", controlMap.getAbsolutePath());
                 }
             }
         }
-        String envPath = System.getenv("POJAV_LAUNCHER_DIR");
-        if (envPath != null) {
-            File envDir = new File(envPath, "controlmap");
-            if (envDir.exists() && !found.containsValue(envDir)) {
-                found.put("Pojav (из окружения)", envDir);
-            }
+
+        if (found.isEmpty()) {
+            LayoutManagerMod.LOGGER.warn("[LayoutParser] Не найдено ни одной папки controlmap.");
         }
         return found;
     }
