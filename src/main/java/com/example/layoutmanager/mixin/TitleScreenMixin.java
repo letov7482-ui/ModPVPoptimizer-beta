@@ -14,10 +14,13 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class TitleScreenMixin extends Screen {
     protected TitleScreenMixin(Text title) { super(title); }
 
-    @Inject(at = @At("RETURN"), method = "initWidgetsNormal")
-    private void addLayoutButton(int y, int spacingY, CallbackInfo ci) {
+    @Inject(at = @At("RETURN"), method = "init")
+    private void onInit(CallbackInfo ci) {
+        // Добавляем кнопку прямо в init, который точно есть в 1.21.4
         this.addDrawableChild(ButtonWidget.builder(Text.literal("Раскладки"), button -> {
-            this.client.setScreen(new LayoutScreen(this));
-        }).dimensions(this.width / 2 - 100, y + spacingY * 2, 200, 20).build());
+            if (this.client != null) {
+                this.client.setScreen(new LayoutScreen(this));
+            }
+        }).dimensions(10, 10, 100, 20).build());
     }
 }
