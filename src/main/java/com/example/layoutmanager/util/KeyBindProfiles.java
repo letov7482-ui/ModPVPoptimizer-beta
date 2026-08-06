@@ -20,8 +20,9 @@ public class KeyBindProfiles {
         PROFILES_DIR.mkdirs();
         Map<String, Integer> bindings = new HashMap<>();
         for (KeyBinding bind : MinecraftClient.getInstance().options.allKeys) {
-            if (bind.getBoundKey().getCategory() == InputUtil.Type.KEYSYM) {
-                bindings.put(bind.getTranslationKey(), bind.getBoundKey().getCode());
+            InputUtil.Key key = InputUtil.fromTranslationKey(bind.getBoundKeyTranslationKey());
+            if (key.getCategory() == InputUtil.Type.KEYSYM) {
+                bindings.put(bind.getTranslationKey(), key.getCode());
             }
         }
         File file = new File(PROFILES_DIR, profileName + ".json");
@@ -64,7 +65,7 @@ public class KeyBindProfiles {
         if (files == null) return List.of();
         List<String> names = new ArrayList<>();
         for (String f : files) {
-            names.add(f.substring(0, f.length() - 5)); // remove .json
+            names.add(f.substring(0, f.length() - 5));
         }
         return names;
     }
