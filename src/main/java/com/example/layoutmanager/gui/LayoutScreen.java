@@ -1,5 +1,6 @@
 package com.example.layoutmanager.gui;
 
+import com.example.layoutmanager.LayoutManagerMod;
 import com.example.layoutmanager.util.LayoutParser;
 import com.example.layoutmanager.util.LayoutTagsManager;
 import net.minecraft.client.gui.screen.Screen;
@@ -26,7 +27,16 @@ public class LayoutScreen extends Screen {
         availableTags.clear();
         Set<String> tagsSet = new HashSet<>();
 
+        // Отладка: выведем в лог все проверяемые папки
+        LayoutManagerMod.LOGGER.info("[LayoutScreen] Начинаем поиск папок раскладок...");
         Map<String, File> folders = LayoutParser.findAllLauncherFolders();
+        for (var entry : folders.entrySet()) {
+            LayoutManagerMod.LOGGER.info("[LayoutScreen] Найдена папка '{}': {}", entry.getKey(), entry.getValue().getAbsolutePath());
+        }
+        if (folders.isEmpty()) {
+            LayoutManagerMod.LOGGER.warn("[LayoutScreen] Не найдено ни одной папки с раскладками!");
+        }
+
         for (var entry : folders.entrySet()) {
             List<File> files = LayoutParser.listLayouts(entry.getValue());
             List<LayoutParser.LayoutInfo> infos = new ArrayList<>();
@@ -34,7 +44,6 @@ public class LayoutScreen extends Screen {
                 infos.add(LayoutParser.parseLayoutInfo(f));
             }
             allLayouts.put(entry.getKey(), infos);
-            // собираем все теги
             for (LayoutParser.LayoutInfo info : infos) {
                 String t = LayoutTagsManager.getTag(info.file);
                 if (t != null) tagsSet.add(t);
@@ -50,13 +59,20 @@ public class LayoutScreen extends Screen {
         this.clearChildren();
         int y = 10;
 
-        // Кнопка "Назад" (самая верхняя)
+        // Кнопка "Назад"
         this.addDrawableChild(ButtonWidget.builder(Text.literal("← Назад"), btn -> {
             this.client.setScreen(parent);
         }).dimensions(10, y, 50, 20).build());
         y += 25;
 
-        // Фильтр по тегам
+        // Если ничего не найдено – покажем сообщение
+        if (allLayouts.isEmpty()) {
+            this.addDrawableChild(ButtonWidget.builder(Text.literal("Папки с раскладками не найдены!"), btn -> {})
+                .dimensions(10, y, 200, 20).build());
+            return;
+        }
+
+        // Фильтр "Все"
         this.addDrawableChild(ButtonWidget.builder(Text.literal("Все"), btn -> {
             currentTag = null;
             rebuildButtons();
@@ -74,7 +90,6 @@ public class LayoutScreen extends Screen {
 
         y += 10;
 
-        // Секции по лаунчерам
         for (var entry : allLayouts.entrySet()) {
             List<LayoutParser.LayoutInfo> list = entry.getValue();
             if (currentTag != null) {
@@ -87,7 +102,6 @@ public class LayoutScreen extends Screen {
             y += 24;
 
             for (LayoutParser.LayoutInfo info : list) {
-                // Кнопка раскладки
                 this.addDrawableChild(ButtonWidget.builder(
                     Text.literal(info.name + (LayoutTagsManager.getTag(info.file) != null ? " [" + LayoutTagsManager.getTag(info.file) + "]" : "")),
                     btn -> {
@@ -98,4 +112,4 @@ public class LayoutScreen extends Screen {
             y += 4;
         }
     }
-                                 }
+}
