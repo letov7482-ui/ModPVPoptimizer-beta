@@ -4,7 +4,7 @@
   "version": "${version}",
   "name": "Layout Manager",
   "description": "Менеджер раскладок управления для мобильных лаунчеров",
-  "authors": ["Ты"],
+  "authors": ["Aethers"],
   "contact": {},
   "license": "MIT",
   "environment": "client",
