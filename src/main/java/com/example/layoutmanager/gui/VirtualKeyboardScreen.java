@@ -69,7 +69,7 @@ public class VirtualKeyboardScreen extends Screen {
         }).dimensions(this.width - 120, 5, 110, 15).build());
 
         this.addDrawableChild(ButtonWidget.builder(Text.literal("📂 Загрузить"), btn -> {
-            // Пока заглушка, потом добавим выбор профиля
+            // Позже добавим загрузку
         }).dimensions(this.width - 235, 5, 110, 15).build());
     }
 
@@ -80,8 +80,9 @@ public class VirtualKeyboardScreen extends Screen {
 
         Map<Integer, KeyBinding> codeToBind = new HashMap<>();
         for (KeyBinding bind : MinecraftClient.getInstance().options.allKeys) {
-            if (bind.getBoundKey().getCategory() == InputUtil.Type.KEYSYM) {
-                codeToBind.put(bind.getBoundKey().getCode(), bind);
+            InputUtil.Key key = InputUtil.fromTranslationKey(bind.getBoundKeyTranslationKey());
+            if (key.getCategory() == InputUtil.Type.KEYSYM) {
+                codeToBind.put(key.getCode(), bind);
             }
         }
 
@@ -116,9 +117,9 @@ public class VirtualKeyboardScreen extends Screen {
                         MinecraftClient.getInstance().options.write();
                         this.client.setScreen(parent);
                     } else {
-                        // Если просто просмотр, можно показать, какой бинд на этой клавише
                         for (KeyBinding b : MinecraftClient.getInstance().options.allKeys) {
-                            if (b.getBoundKey().getCode() == code && b.getBoundKey().getCategory() == InputUtil.Type.KEYSYM) {
+                            InputUtil.Key key = InputUtil.fromTranslationKey(b.getBoundKeyTranslationKey());
+                            if (key.getCode() == code && key.getCategory() == InputUtil.Type.KEYSYM) {
                                 this.client.setScreen(new KeyBindScreen(this));
                                 break;
                             }
@@ -148,4 +149,4 @@ public class VirtualKeyboardScreen extends Screen {
         }
         return name.toUpperCase();
     }
-          }
+}
