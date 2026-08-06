@@ -1,6 +1,6 @@
 package com.example.layoutmanager.mixin;
 
-import com.example.layoutmanager.gui.LayoutScreen;
+import com.example.layoutmanager.gui.ControlCenterScreen;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.screen.TitleScreen;
 import net.minecraft.client.gui.widget.ButtonWidget;
@@ -16,11 +16,8 @@ public abstract class TitleScreenMixin extends Screen {
 
     @Inject(at = @At("RETURN"), method = "init")
     private void onInit(CallbackInfo ci) {
-        // Добавляем кнопку прямо в init, который точно есть в 1.21.4
-        this.addDrawableChild(ButtonWidget.builder(Text.literal("Раскладки"), button -> {
-            if (this.client != null) {
-                this.client.setScreen(new LayoutScreen(this));
-            }
+        this.addDrawableChild(ButtonWidget.builder(Text.literal("Управление"), btn -> {
+            this.client.setScreen(new ControlCenterScreen(this));
         }).dimensions(10, 10, 100, 20).build());
     }
 }
