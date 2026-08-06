@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "layoutmanager",
+  "version": "${version}",
+  "name": "Layout Manager",
+  "description": "Менеджер раскладок управления для мобильных лаунчеров",
+  "authors": ["Ты"],
+  "contact": {},
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": {
+    "main": ["com.example.layoutmanager.LayoutManagerMod"]
+  },
+  "mixins": [
+    "layoutmanager.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.16.5",
+    "minecraft": "~1.21.4",
+    "fabric-api": "*"
+  }
+}
