@@ -69,4 +69,40 @@ public class KeyBindProfiles {
         }
         return names;
     }
-}
+
+    // ---------- Новые методы для обмена кодами ----------
+
+    public static String encodeCurrentProfile() {
+        Map<String, Integer> bindings = new HashMap<>();
+        for (KeyBinding bind : MinecraftClient.getInstance().options.allKeys) {
+            InputUtil.Key key = InputUtil.fromTranslationKey(bind.getBoundKeyTranslationKey());
+            if (key.getCategory() == InputUtil.Type.KEYSYM) {
+                bindings.put(bind.getTranslationKey(), key.getCode());
+            }
+        }
+        String json = GSON.toJson(bindings);
+        return Base64.getUrlEncoder().withoutPadding().encodeToString(json.getBytes(StandardCharsets.UTF_8));
+    }
+
+    public static boolean applyEncodedProfile(String code) {
+        try {
+            byte[] bytes = Base64.getUrlDecoder().decode(code);
+            String json = new String(bytes, StandardCharsets.UTF_8);
+            Type type = new TypeToken<Map<String, Integer>>(){}.getType();
+            Map<String, Integer> bindings = GSON.fromJson(json, type);
+            for (var entry : bindings.entrySet()) {
+                for (KeyBinding bind : MinecraftClient.getInstance().options.allKeys) {
+                    if (bind.getTranslationKey().equals(entry.getKey())) {
+                        bind.setBoundKey(InputUtil.Type.KEYSYM.createFromCode(entry.getValue()));
+                        break;
+                    }
+                }
+            }
+            MinecraftClient.getInstance().options.write();
+            return true;
+        } catch (Exception e) {
+            e.printStackTrace();
+            return false;
+        }
+    }
+                }
