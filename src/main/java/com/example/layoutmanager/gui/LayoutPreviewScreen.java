@@ -2,6 +2,7 @@ package com.example.layoutmanager.gui;
 
 import com.example.layoutmanager.util.LayoutParser;
 import com.example.layoutmanager.util.LayoutTagsManager;
+import com.example.layoutmanager.util.ShareCodec;
 import com.google.gson.JsonObject;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
@@ -17,6 +18,7 @@ public class LayoutPreviewScreen extends Screen {
     private final LayoutParser.LayoutInfo layoutInfo;
     private final List<ControlButton> controlButtons = new ArrayList<>();
     private TextFieldWidget tagField;
+    private String shareCode = null;
 
     private static final float REFERENCE_WIDTH = 1920f;
     private static final float REFERENCE_HEIGHT = 1080f;
@@ -71,6 +73,15 @@ public class LayoutPreviewScreen extends Screen {
             LayoutTagsManager.setTag(layoutInfo.file, tag);
         }).dimensions(this.width - 110, this.height - 60, 100, 20).build());
 
+        // НОВАЯ КНОПКА "Поделиться"
+        this.addDrawableChild(ButtonWidget.builder(Text.literal("📤 Поделиться"), btn -> {
+            try {
+                shareCode = ShareCodec.encode(layoutInfo.file);
+            } catch (Exception e) {
+                shareCode = "Ошибка кодирования";
+            }
+        }).dimensions(10, this.height - 30, 100, 20).build());
+
         // Кнопка "Назад"
         this.addDrawableChild(ButtonWidget.builder(Text.literal("← Назад"), btn -> {
             this.client.setScreen(parent);
@@ -91,12 +102,8 @@ public class LayoutPreviewScreen extends Screen {
             int y = (int) (cb.y * scaleY);
             int w = (int) (cb.w * scaleX);
             int h = (int) (cb.h * scaleY);
-
-            // Полупрозрачный прямоугольник
             context.fill(x, y, x + w, y + h, 0x80FFFFFF);
-            // Граница
             context.drawBorder(x, y, w, h, 0xFFFFFFFF);
-            // Название кнопки (обрезается, если не влезает)
             String label = cb.name.length() > 4 ? cb.name.substring(0, 4) : cb.name;
             int textWidth = this.textRenderer.getWidth(label);
             context.drawText(this.textRenderer, label,
@@ -105,6 +112,11 @@ public class LayoutPreviewScreen extends Screen {
                 0xFFFFFFFF, true);
         }
 
-        // Поле тега и остальное рендерится автоматически через super.render
+        // Показать код обмена, если он сгенерирован
+        if (shareCode != null) {
+            // Ограничим длину отображаемого кода, чтобы не вылезало за экран
+            String displayCode = shareCode.length() > 50 ? shareCode.substring(0, 47) + "..." : shareCode;
+            context.drawTextWithShadow(this.textRenderer, "Код: " + displayCode, 10, this.height - 45, 0xFFFF55);
+        }
     }
-          }
+    }
