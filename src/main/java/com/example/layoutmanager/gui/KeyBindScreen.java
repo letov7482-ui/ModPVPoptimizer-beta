@@ -1,5 +1,6 @@
 package com.example.layoutmanager.gui;
 
+import com.example.layoutmanager.util.KeyBindProfiles;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.widget.ButtonWidget;
@@ -32,14 +33,28 @@ public class KeyBindScreen extends Screen {
         int startIndex = scrollY / ITEM_HEIGHT;
         int maxVisible = (this.height - 40) / ITEM_HEIGHT;
 
+        // Назад
         this.addDrawableChild(ButtonWidget.builder(Text.literal("← Назад"), btn -> {
             this.client.setScreen(parent);
         }).dimensions(10, 5, 50, 15).build());
 
+        // Клавиатура
         this.addDrawableChild(ButtonWidget.builder(Text.literal("⌨️ Клавиатура"), btn -> {
             this.client.setScreen(new VirtualKeyboardScreen(this));
+        }).dimensions(this.width - 240, 5, 110, 15).build());
+
+        // Поделиться профилем
+        this.addDrawableChild(ButtonWidget.builder(Text.literal("📤 Поделиться биндами"), btn -> {
+            String code = KeyBindProfiles.encodeCurrentProfile();
+            MinecraftClient.getInstance().keyboard.setClipboard(code);
         }).dimensions(this.width - 120, 5, 110, 15).build());
 
+        // Импорт профиля
+        this.addDrawableChild(ButtonWidget.builder(Text.literal("📥 Импорт биндов"), btn -> {
+            this.client.setScreen(new ImportBindScreen(this));
+        }).dimensions(this.width - 360, 5, 110, 15).build());
+
+        // Список биндов
         for (int i = startIndex; i < Math.min(allBinds.size(), startIndex + maxVisible); i++) {
             KeyBinding bind = allBinds.get(i);
             String keyName = bind.getBoundKeyLocalizedText().getString();
