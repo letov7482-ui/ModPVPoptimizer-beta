@@ -4,6 +4,7 @@ import com.example.layoutmanager.util.LayoutParser;
 import com.example.layoutmanager.util.LayoutTagsManager;
 import com.example.layoutmanager.util.ShareCodec;
 import com.google.gson.JsonObject;
+import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.widget.ButtonWidget;
@@ -52,7 +53,7 @@ public class LayoutPreviewScreen extends Screen {
             }
         }
 
-        // Поле для тега
+        // Поле тега
         String currentTag = LayoutTagsManager.getTag(layoutInfo.file);
         tagField = new TextFieldWidget(this.textRenderer, 10, this.height - 60, 200, 20, Text.literal("Тег"));
         tagField.setMaxLength(20);
@@ -73,16 +74,25 @@ public class LayoutPreviewScreen extends Screen {
             LayoutTagsManager.setTag(layoutInfo.file, tag);
         }).dimensions(this.width - 110, this.height - 60, 100, 20).build());
 
-        // НОВАЯ КНОПКА "Поделиться"
+        // Кнопка "Поделиться" + "Копировать код"
         this.addDrawableChild(ButtonWidget.builder(Text.literal("📤 Поделиться"), btn -> {
             try {
                 shareCode = ShareCodec.encode(layoutInfo.file);
+                // Копирование в буфер
+                MinecraftClient.getInstance().keyboard.setClipboard(shareCode);
             } catch (Exception e) {
                 shareCode = "Ошибка кодирования";
             }
         }).dimensions(10, this.height - 30, 100, 20).build());
 
-        // Кнопка "Назад"
+        // Отдельная кнопка "Копировать код", если надо повторно скопировать
+        this.addDrawableChild(ButtonWidget.builder(Text.literal("📋 Копировать"), btn -> {
+            if (shareCode != null) {
+                MinecraftClient.getInstance().keyboard.setClipboard(shareCode);
+            }
+        }).dimensions(115, this.height - 30, 80, 20).build());
+
+        // Назад
         this.addDrawableChild(ButtonWidget.builder(Text.literal("← Назад"), btn -> {
             this.client.setScreen(parent);
         }).dimensions(10, 10, 50, 20).build());
@@ -96,7 +106,6 @@ public class LayoutPreviewScreen extends Screen {
         float scaleX = this.width / REFERENCE_WIDTH;
         float scaleY = this.height / REFERENCE_HEIGHT;
 
-        // Рисуем кнопки раскладки
         for (ControlButton cb : controlButtons) {
             int x = (int) (cb.x * scaleX);
             int y = (int) (cb.y * scaleY);
@@ -112,11 +121,10 @@ public class LayoutPreviewScreen extends Screen {
                 0xFFFFFFFF, true);
         }
 
-        // Показать код обмена, если он сгенерирован
         if (shareCode != null) {
-            // Ограничим длину отображаемого кода, чтобы не вылезало за экран
             String displayCode = shareCode.length() > 50 ? shareCode.substring(0, 47) + "..." : shareCode;
             context.drawTextWithShadow(this.textRenderer, "Код: " + displayCode, 10, this.height - 45, 0xFFFF55);
+            context.drawTextWithShadow(this.textRenderer, "Код скопирован в буфер!", 10, this.height - 35, 0xFF55FF);
         }
     }
-    }
+                    }
