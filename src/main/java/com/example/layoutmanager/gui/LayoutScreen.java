@@ -1,6 +1,5 @@
 package com.example.layoutmanager.gui;
 
-import com.example.layoutmanager.LayoutManagerMod;
 import com.example.layoutmanager.util.LayoutParser;
 import com.example.layoutmanager.util.LayoutTagsManager;
 import net.minecraft.client.gui.screen.Screen;
@@ -27,16 +26,7 @@ public class LayoutScreen extends Screen {
         availableTags.clear();
         Set<String> tagsSet = new HashSet<>();
 
-        // Отладка: выведем в лог все проверяемые папки
-        LayoutManagerMod.LOGGER.info("[LayoutScreen] Начинаем поиск папок раскладок...");
         Map<String, File> folders = LayoutParser.findAllLauncherFolders();
-        for (var entry : folders.entrySet()) {
-            LayoutManagerMod.LOGGER.info("[LayoutScreen] Найдена папка '{}': {}", entry.getKey(), entry.getValue().getAbsolutePath());
-        }
-        if (folders.isEmpty()) {
-            LayoutManagerMod.LOGGER.warn("[LayoutScreen] Не найдено ни одной папки с раскладками!");
-        }
-
         for (var entry : folders.entrySet()) {
             List<File> files = LayoutParser.listLayouts(entry.getValue());
             List<LayoutParser.LayoutInfo> infos = new ArrayList<>();
@@ -65,11 +55,11 @@ public class LayoutScreen extends Screen {
         }).dimensions(10, y, 50, 20).build());
         y += 25;
 
-        // Если ничего не найдено – покажем сообщение
+        // Если ничего не найдено
         if (allLayouts.isEmpty()) {
             this.addDrawableChild(ButtonWidget.builder(Text.literal("Папки с раскладками не найдены!"), btn -> {})
                 .dimensions(10, y, 200, 20).build());
-            return;
+            y += 24;
         }
 
         // Фильтр "Все"
@@ -78,6 +68,7 @@ public class LayoutScreen extends Screen {
             rebuildButtons();
         }).dimensions(65, y - 25, 40, 20).build());
 
+        // Кнопки тегов
         int tagX = 110;
         for (String tag : availableTags) {
             ButtonWidget tagBtn = ButtonWidget.builder(Text.literal(tag), btn -> {
@@ -88,8 +79,19 @@ public class LayoutScreen extends Screen {
             tagX += tagBtn.getWidth() + 5;
         }
 
+        // Кнопка "Импорт по коду"
+        this.addDrawableChild(ButtonWidget.builder(Text.literal("📥 Импорт по коду"), btn -> {
+            this.client.setScreen(new ImportLayoutScreen(this));
+        }).dimensions(this.width - 130, y - 25, 120, 20).build());
+
+        // Кнопка "Онлайн-раскладки" (если сервер используется)
+        this.addDrawableChild(ButtonWidget.builder(Text.literal("🌐 Онлайн"), btn -> {
+            this.client.setScreen(new OnlineLayoutsScreen(this));
+        }).dimensions(this.width - 130, y + 3, 120, 20).build());
+
         y += 10;
 
+        // Секции лаунчеров
         for (var entry : allLayouts.entrySet()) {
             List<LayoutParser.LayoutInfo> list = entry.getValue();
             if (currentTag != null) {
@@ -97,19 +99,22 @@ public class LayoutScreen extends Screen {
             }
             if (list.isEmpty()) continue;
 
+            // Заголовок лаунчера
             this.addDrawableChild(ButtonWidget.builder(Text.literal("=== " + entry.getKey() + " ==="), btn -> {})
                 .dimensions(10, y, 200, 20).build());
             y += 24;
 
+            // Кнопки раскладок
             for (LayoutParser.LayoutInfo info : list) {
+                String tagStr = LayoutTagsManager.getTag(info.file);
+                String displayText = info.name + (tagStr != null ? " [" + tagStr + "]" : "");
                 this.addDrawableChild(ButtonWidget.builder(
-                    Text.literal(info.name + (LayoutTagsManager.getTag(info.file) != null ? " [" + LayoutTagsManager.getTag(info.file) + "]" : "")),
-                    btn -> {
-                        this.client.setScreen(new LayoutPreviewScreen(this, info));
-                    }).dimensions(10, y, width - 20, 20).build());
+                    Text.literal(displayText),
+                    btn -> this.client.setScreen(new LayoutPreviewScreen(this, info))
+                ).dimensions(10, y, width - 20, 20).build());
                 y += 24;
             }
-            y += 4;
+            y += 4; // отступ между лаунчерами
         }
     }
 }
