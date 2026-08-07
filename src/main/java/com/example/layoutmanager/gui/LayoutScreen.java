@@ -79,15 +79,10 @@ public class LayoutScreen extends Screen {
             tagX += tagBtn.getWidth() + 5;
         }
 
-        // Кнопка "Импорт по коду"
+        // Кнопка "Импорт по коду" (оставляем только эту справа)
         this.addDrawableChild(ButtonWidget.builder(Text.literal("📥 Импорт по коду"), btn -> {
             this.client.setScreen(new ImportLayoutScreen(this));
         }).dimensions(this.width - 130, y - 25, 120, 20).build());
-
-        // Кнопка "Онлайн-раскладки" (если сервер используется)
-        this.addDrawableChild(ButtonWidget.builder(Text.literal("🌐 Онлайн"), btn -> {
-            this.client.setScreen(new OnlineLayoutsScreen(this));
-        }).dimensions(this.width - 130, y + 3, 120, 20).build());
 
         y += 10;
 
@@ -114,7 +109,7 @@ public class LayoutScreen extends Screen {
                 ).dimensions(10, y, width - 20, 20).build());
                 y += 24;
             }
-            y += 4; // отступ между лаунчерами
+            y += 4;
         }
     }
 }
